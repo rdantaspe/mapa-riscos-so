@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapa de Riscos — Sistemas Operacionais</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --crit: #dc2626;
+      --high: #ea580c;
+      --med: #ca8a04;
+      --low: #16a34a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 { margin: 0; font-size: 1.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+
+    .actions-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 6px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    button:hover { opacity: 0.92; }
+    button.secondary { background: #475569; }
+    button.danger { background: var(--crit); padding: 5px 10px; font-size: 0.8rem; }
+    button.ghost { background: #e2e8f0; color: var(--text); }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 14px 0;
+      font-size: 1.05rem;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .preset-chip {
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      cursor: pointer;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 600px) {
+      .summary { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .stat .label { font-size: 0.78rem; color: var(--muted); }
+    .stat .val { font-size: 1.4rem; font-weight: 700; margin-top: 2px; }
+
+    .matrix-wrap {
+      overflow-x: auto;
+      margin-bottom: 18px;
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      font-size: 0.82rem;
+    }
+
+    .matrix-table th, .matrix-table td {
+      border: 1px solid var(--border);
+      padding: 8px 6px;
+      min-width: 72px;
+    }
+
+    .matrix-table th {
+      background: #f8fafc;
+      font-weight: 600;
+    }
+
+    .cell-crit { background: #fee2e2; color: #991b1b; }
+    .cell-high { background: #ffedd5; color: #9a3412; }
+    .cell-med  { background: #fef9c3; color: #854d0e; }
+    .cell-low  { background: #dcfce7; color: #166534; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .badge.Crítico { background: #fee2e2; color: #991b1b; }
+    .badge.Alto    { background: #ffedd5; color: #9a3412; }
+    .badge.Médio   { background: #fef9c3; color: #854d0e; }
+    .badge.Baixo   { background: #dcfce7; color: #166534; }
+
+    .eol-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .table-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    table.data-table th, table.data-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    table.data-table th { background: #f8fafc; }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Mapa de Riscos — Sistemas Operacionais</h1>
+        <div class="subtitle">Insira o sistema operacional e a versão para gerar o mapa de riscos automaticamente</div>
+      </div>
+      <div class="actions-bar">
+        <button class="ghost" onclick="exportJSON()">Exportar JSON</button>
+        <button class="ghost" onclick="exportCSV()">Exportar CSV</button>
+        <button class="secondary" onclick="clearAll()">Limpar Tudo</button>
+      </div>
+    </header>
+
+    <div class="summary">
+      <div class="stat"><div class="label">Crítico</div><div class="val" id="count-critico" style="color:var(--crit)">0</div></div>
+      <div class="stat"><div class="label">Alto</div><div class="val" id="count-alto" style="color:var(--high)">0</div></div>
+      <div class="stat"><div class="label">Médio</div><div class="val" id="count-medio" style="color:var(--med)">0</div></div>
+      <div class="stat"><div class="label">Baixo</div><div class="val" id="count-baixo" style="color:var(--low)">0</div></div>
+    </div>
+
+    <div class="grid-main">
+      <!-- Formulário de inserção -->
+      <div class="card">
+        <h2>Adicionar Ativo / SO</h2>
+
+        <div class="presets">
+          <span class="preset-chip" onclick="applyPreset('SRV-LEG-01', 'Windows Server', '2012 R2', 'prod', 'internal', 4)">Win Server 2012 R2</span>
+          <span class="preset-chip" onclick="applyPreset('SRV-WEB-02', 'Ubuntu Server', '24.04 LTS', 'prod', 'internet', 5)">Ubuntu 24.04 (Web)</span>
+          <span class="preset-chip" onclick="applyPreset('SRV-DB-03', 'CentOS', '7', 'prod', 'internal', 5)">CentOS 7</span>
+          <span class="preset-chip" onclick="applyPreset('WS-HML-04', 'Windows', '11 Pro', 'hml', 'internal', 2)">Win 11 Pro</span>
+        </div>
+
+        <form id="risk-form" onsubmit="handleAdd(event)">
+          <div class="form-group">
+            <label for="hostname">Nome / Identificador do Ativo</label>
+            <input id="hostname" type="text" placeholder="Ex.: SRV-APP-01" required />
+          </div>
+
+          <div class="form-group">
+            <label for="os_name">Sistema Operacional</label>
+            <input id="os_name" type="text" list="os-suggestions" placeholder="Ex.: Windows Server, Ubuntu Server, RHEL" required />
+            <datalist id="os-suggestions">
+              <option value="Windows Server">
+              <option value="Windows">
+              <option value="Ubuntu Server">
+              <option value="Debian">
+              <option value="Red Hat Enterprise Linux">
+              <option value="CentOS">
+              <option value="Rocky Linux">
+              <option value="AlmaLinux">
+            </datalist>
+          </div>
+
+          <div class="form-group">
+            <label for="os_version">Versão / Build</label>
+            <input id="os_version" type="text" placeholder="Ex.: 2012 R2, 22.04 LTS, 11" required />
+          </div>
+
+          <div class="form-group">
+            <label for="environment">Ambiente</label>
+            <select id="environment">
+              <option value="prod">Produção</option>
+              <option value="hml">Homologação / Teste</option>
+              <option value="dev">Desenvolvimento</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="exposure">Exposição de Rede</label>
+            <select id="exposure">
+              <option value="internal">Rede Interna</option>
+              <option value="dmz">DMZ</option>
+              <option value="internet">Internet / Exposto</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="criticality">Criticidade do Negócio (1 a 5)</label>
+            <select id="criticality">
+              <option value="1">1 - Muito Baixa</option>
+              <option value="2">2 - Baixa</option>
+              <option value="3" selected>3 - Média</option>
+              <option value="4">4 - Alta</option>
+              <option value="5">5 - Muito Alta</option>
+            </select>
+          </div>
+
+          <button type="submit" style="width:100%">Calcular e Adicionar ao Mapa</button>
+        </form>
+      </div>
+
+      <!-- Mapa de riscos e lista -->
+      <div>
+        <div class="card matrix-wrap">
+          <h2>Matriz de Riscos (Probabilidade × Impacto)</h2>
+          <table class="matrix-table" id="matrix-table"></table>
+        </div>
+
+        <div class="card">
+          <div class="table-controls">
+            <h2 style="margin:0">Inventário e Risco por Sistema Operacional</h2>
+            <select id="filter-level" onchange="renderAll()" style="width:auto; min-width:160px;">
+              <option value="ALL">Todos os níveis</option>
+              <option value="Crítico">Crítico</option>
+              <option value="Alto">Alto</option>
+              <option value="Médio">Médio</option>
+              <option value="Baixo">Baixo</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ativo</th>
+                  <th>Sistema Operacional</th>
+                  <th>Contexto</th>
+                  <th>Prob.</th>
+                  <th>Imp.</th>
+                  <th>Score</th>
+                  <th>Nível</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="assets-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "os_risk_map_items_v1";
+
+    // Padrões simples de versões conhecidas fora de suporte (EOL/EOS)
+    const EOL_RULES = [
+      "windows xp", "windows vista", "windows 7", "windows 8",
+      "windows server 2003", "windows server 2008", "windows server 2012",
+      "centos 6", "centos 7", "centos 8",
+      "ubuntu 14.04", "ubuntu 16.04", "ubuntu 18.04", "ubuntu 20.04",
+      "debian 7", "debian 8", "debian 9", "debian 10",
+      "rhel 5", "rhel 6", "rhel 7"
+    ];
+
+    let items = loadItems();
+
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return [
+        calculateAsset({
+          id: crypto.randomUUID(),
+          hostname: "SRV-LEG-01",
+          os_name: "Windows Server",
+          os_version: "2012 R2",
+          environment: "prod",
+          exposure: "internal",
+          criticality: 4
+        }),
+        calculateAsset({
+          id: crypto.randomUUID(),
+          hostname: "SRV-WEB-02",
+          os_name: "Ubuntu Server",
+          os_version: "24.04 LTS",
+          environment: "prod",
+          exposure: "internet",
+          criticality: 5
+        })
+      ];
+    }
+
+    function saveItems() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function checkEOL(osName, osVersion) {
+      const combined = `${osName} ${osVersion}`.toLowerCase().trim();
+      return EOL_RULES.some(rule => combined.includes(rule));
+    }
+
+    function clampInt(val, min, max) {
+      return Math.max(min, Math.min(max, Math.round(Number(val) || 1)));
+    }
+
+    function calculateAsset(input) {
+      const osName = input.os_name.trim();
+      const osVersion = input.os_version.trim();
+      const isEol = checkEOL(osName, osVersion);
+
+      // Probabilidade (1 a 5)
+      let prob = 2;
+      if (isEol) prob += 2;
+      if (input.exposure === "internet") prob += 1;
+      else if (input.exposure === "dmz") prob += 1;
+      prob = clampInt(prob, 1, 5);
+
+      // Impacto (1 a 5)
+      let imp = clampInt(input.criticality, 1, 5);
+      if (input.environment === "prod" && input.exposure === "internet") {
+        imp = clampInt(imp + 1, 1, 5);
+      }
+
+      const score = prob * imp;
+      let level = "Baixo";
+      if (score >= 15) level = "Crítico";
+      else if (score >= 9) level = "Alto";
+      else if (score >= 4) level = "Médio";
+
+      const reasons = [];
+      reasons.push(isEol ? "Versão EOL (+prob)" : "Versão em suporte");
+      reasons.push(`Exposição: ${input.exposure}`);
+      reasons.push(`Ambiente: ${input.environment}`);
+
+      return {
+        ...input,
+        os_name: osName,
+        os_version: osVersion,
+        is_eol: isEol,
+        probability: prob,
+        impact: imp,
+        score,
+        level,
+        rationale: reasons.join(" • ")
+      };
+    }
+
+    function applyPreset(hostname, osName, osVersion, environment, exposure, criticality) {
+      document.getElementById("hostname").value = hostname;
+      document.getElementById("os_name").value = osName;
+      document.getElementById("os_version").value = osVersion;
+      document.getElementById("environment").value = environment;
+      document.getElementById("exposure").value = exposure;
+      document.getElementById("criticality").value = criticality;
+    }
+
+    function handleAdd(e) {
+      e.preventDefault();
+      const asset = calculateAsset({
+        id: crypto.randomUUID(),
+        hostname: document.getElementById("hostname").value,
+        os_name: document.getElementById("os_name").value,
+        os_version: document.getElementById("os_version").value,
+        environment: document.getElementById("environment").value,
+        exposure: document.getElementById("exposure").value,
+        criticality: Number(document.getElementById("criticality").value)
+      });
+
+      items.unshift(asset);
+      saveItems();
+      renderAll();
+      e.target.reset();
+    }
+
+    function removeAsset(id) {
+      items = items.filter(item => item.id !== id);
+      saveItems();
+      renderAll();
+    }
+
+    function clearAll() {
+      if (!confirm("Remover todos os ativos do mapa de riscos?")) return;
+      items = [];
+      saveItems();
+      renderAll();
+    }
+
+    function cellClass(score) {
+      if (score >= 15) return "cell-crit";
+      if (score >= 9) return "cell-high";
+      if (score >= 4) return "cell-med";
+      return "cell-low";
+    }
+
+    function renderMatrix() {
+      const table = document.getElementById("matrix-table");
+      let html = "<thead><tr><th>Prob \\ Imp</th>";
+      for (let i = 1; i <= 5; i++) html += `<th>Imp ${i}</th>`;
+      html += "</tr></thead><tbody>";
+
+      for (let p = 5; p >= 1; p--) {
+        html += `<tr><th>Prob ${p}</th>`;
+        for (let i = 1; i <= 5; i++) {
+          const cellScore = p * i;
+          const matching = items.filter(it => it.probability === p && it.impact === i);
+          const names = matching.map(m => m.hostname).join(", ");
+          html += `<td class="${cellClass(cellScore)}" title="${escapeHtml(names || 'Sem ativos')}">
+            <div><strong>${cellScore}</strong></div>
+            <div>${matching.length ? `${matching.length} ativo(s)` : "-"}</div>
+          </td>`;
+        }
+        html += "</tr>";
+      }
+      html += "</tbody>";
+      table.innerHTML = html;
+    }
+
+    function renderSummaryAndTable() {
+      const counts = { Crítico: 0, Alto: 0, Médio: 0, Baixo: 0 };
+      items.forEach(it => {
+        counts[it.level] = (counts[it.level] || 0) + 1;
+      });
+
+      document.getElementById("count-critico").textContent = counts.Crítico;
+      document.getElementById("count-alto").textContent = counts.Alto;
+      document.getElementById("count-medio").textContent = counts.Médio;
+      document.getElementById("count-baixo").textContent = counts.Baixo;
+
+      const filter = document.getElementById("filter-level").value;
+      const filtered = items
+        .filter(it => filter === "ALL" || it.level === filter)
+        .sort((a, b) => b.score - a.score);
+
+      const tbody = document.getElementById("assets-tbody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="muted">Nenhum ativo encontrado para o filtro selecionado.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(it => `
+        <tr>
+          <td><strong>${escapeHtml(it.hostname)}</strong></td>
+          <td>
+            ${escapeHtml(it.os_name)} <strong>${escapeHtml(it.os_version)}</strong>
+            ${it.is_eol ? `<span class="eol-tag">EOL</span>` : ""}
+            <div class="muted">${escapeHtml(it.rationale)}</div>
+          </td>
+          <td>${escapeHtml(it.environment.toUpperCase())} / ${escapeHtml(it.exposure)}</td>
+          <td>${it.probability}</td>
+          <td>${it.impact}</td>
+          <td><strong>${it.score}</strong></td>
+          <td><span class="badge ${it.level}">${it.level}</span></td>
+          <td><button class="danger" onclick="removeAsset('${it.id}')">Excluir</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAll() {
+      renderMatrix();
+      renderSummaryAndTable();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
+      downloadBlob(blob, "mapa-riscos-so.json");
+    }
+
+    function exportCSV() {
+      const headers = ["hostname", "os_name", "os_version", "is_eol", "environment", "exposure", "probability", "impact", "score", "level"];
+      const rows = items.map(it => headers.map(h => `"${String(it[h] ?? "").replace(/"/g, '""')}"`).join(","));
+      const csv = [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      downloadBlob(blob, "mapa-riscos-so.csv");
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
